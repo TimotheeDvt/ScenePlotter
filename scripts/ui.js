@@ -269,7 +269,7 @@ function pasteGears() {
 function cutGears() { copyGears(); executeDelete(); }
 
 function updateIO() {
-	selectedGears.forEach(gear => {
+	selectedGears.filter(n => n.hasName('gear')).forEach(gear => {
 		const anchors = gear.find('.anchor');
 
 		if (anchors.length > 0) {

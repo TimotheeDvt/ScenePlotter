@@ -1,6 +1,14 @@
 // Transformer Event
 tr.on('transform', () => {
 	selectedGears.forEach(gear => {
+		if (gear.hasName('free-text')) {
+			// Bake the scale into the font size so it is kept on save/undo
+			gear.fontSize(Math.max(1, Math.round(gear.fontSize() * gear.scaleX())));
+			gear.scale({ x: 1, y: 1 });
+			if (selectedGears.length === 1) document.getElementById('note-size-input').value = gear.fontSize();
+			return;
+		}
+		if (!gear.hasName('gear')) return;
 		const img = gear.findOne('.icon');
 		const text = gear.findOne('Text');
 		const newWidth = img.width() * img.scaleX();

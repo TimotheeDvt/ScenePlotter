@@ -71,15 +71,14 @@ function loadStage(event) {
 		if (data.notes) {
 			data.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
 		}
-		data.gear.forEach(g => addEquipment("" + g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name));
-		setTimeout(() => {
+		Promise.all(data.gear.map(g => addEquipment("" + g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name))).then(() => {
 			data.cables.forEach(c => {
 				const sn = stage.findOne('#' + c.fromId);
 				const en = stage.findOne('#' + c.toId);
 				if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
 			});
 			mainLayer.batchDraw();
-		}, 300);
+		});
 		selectedCable = null;
 		selectedGears = [];
 		updateSelectionUI();
@@ -157,11 +156,11 @@ function applyHistory(step) {
 		if (c.label) c.label.destroy();
 	});
 	cables = [];
-	state.gear.forEach(g => addEquipment(g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name));
+	const gearsLoaded = Promise.all(state.gear.map(g => addEquipment(g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name)));
 	if (state.notes) {
 		state.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
 	}
-	setTimeout(() => {
+	gearsLoaded.then(() => {
 		state.cables.forEach(c => {
 			const sn = stage.findOne('#' + c.fromId);
 			const en = stage.findOne('#' + c.toId);
@@ -169,7 +168,7 @@ function applyHistory(step) {
 		});
 		isApplyingHistory = false;
 		mainLayer.draw();
-	}, 150);
+	});
 	isOrtho = state.isOrtho;
 }
 

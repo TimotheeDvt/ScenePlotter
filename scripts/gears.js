@@ -4,45 +4,49 @@ function genGearId() {
 }
 
 function addEquipment(src, x = 100, y = 100, id = null, labelText = "", connections = {}, anchorData = null, width = null, height = null, rotation = 0, path = null, assetName = "") {
-	const nativeImg = new Image();
-	nativeImg.onload = () => {
-		const group = new Konva.Group({
-			x: x, y: y, draggable: true, name: 'gear', id: id || genGearId(), rotation: rotation
-		});
+	return new Promise((resolve) => {
+		const nativeImg = new Image();
+		nativeImg.onerror = () => resolve(null);
+		nativeImg.onload = () => {
+			const group = new Konva.Group({
+				x: x, y: y, draggable: true, name: 'gear', id: id || genGearId(), rotation: rotation
+			});
 
-		group.connections = connections;
-		group.assetName = assetName;
-		group.path = path;
+			group.connections = connections;
+			group.assetName = assetName;
+			group.path = path;
 
-		const preset = SVG_LIBRARY.find(item => item.name === assetName);
-        const category = preset ? (preset.category || "Notes") : "Notes";
-		const targetGroup = categoryGroups[category] || categoryGroups["Notes"];
+			const preset = SVG_LIBRARY.find(item => item.name === assetName);
+			const category = preset ? (preset.category || "Notes") : "Notes";
+			const targetGroup = categoryGroups[category] || categoryGroups["Notes"];
 
-		addUI(group, nativeImg, labelText, width, height);
+			addUI(group, nativeImg, labelText, width, height);
 
-		if (anchorData && anchorData.length > 0) {
-			anchorData.forEach(ad => createSingleAnchor(group, ad.x, ad.y, ad.family, ad.iotype, ad.id, ad.i));
-		} else if (width && height) {
-			if (preset && preset.fixedAnchors) {
-				preset.fixedAnchors.forEach(fa => {
-					const scaleX = width / preset.width;
-					const scaleY = height / preset.height;
-					createSingleAnchor(group, fa.x * scaleX, fa.y * scaleY, fa.family, fa.type, null, fa.i);
-				});
+			if (anchorData && anchorData.length > 0) {
+				anchorData.forEach(ad => createSingleAnchor(group, ad.x, ad.y, ad.family, ad.iotype, ad.id, ad.i));
+			} else if (width && height) {
+				if (preset && preset.fixedAnchors) {
+					preset.fixedAnchors.forEach(fa => {
+						const scaleX = width / preset.width;
+						const scaleY = height / preset.height;
+						createSingleAnchor(group, fa.x * scaleX, fa.y * scaleY, fa.family, fa.type, null, fa.i);
+					});
+				} else {
+					generateDefaultAnchors(group, connections);
+				}
 			} else {
 				generateDefaultAnchors(group, connections);
 			}
-		} else {
-			generateDefaultAnchors(group, connections);
-		}
 
-		addEventListenersGroup(group);
+			addEventListenersGroup(group);
 
-		if (!isApplyingHistory) saveHistory();
-		targetGroup.add(group);
-		mainLayer.batchDraw();
-	};
-	nativeImg.src = src;
+			if (!isApplyingHistory) saveHistory();
+			targetGroup.add(group);
+			mainLayer.batchDraw();
+			resolve(group);
+		};
+		nativeImg.src = src;
+	});
 }
 
 function createSingleAnchor(group, x, y, family, type, id, index = 0) {

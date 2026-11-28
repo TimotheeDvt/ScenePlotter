@@ -279,7 +279,6 @@ function updateIO() {
 
 	updateAllCables();
 	mainLayer.batchDraw();
-	saveHistory();
 }
 
 // --- BINDINGS ---
@@ -307,6 +306,7 @@ document.getElementById('prop-size-cm').oninput = (e) => {
 		img.width(val); img.height(val * ratio);
 		text.width(val); text.y(val + 50);
 		updateIO();
+		saveHistory();
 	}
 };
 // document.getElementById('cable-label').oninput = (e) => {

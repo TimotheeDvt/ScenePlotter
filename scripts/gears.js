@@ -40,9 +40,9 @@ function addEquipment(src, x = 100, y = 100, id = null, labelText = "", connecti
 
 			addEventListenersGroup(group);
 
-			if (!isApplyingHistory) saveHistory();
 			targetGroup.add(group);
 			mainLayer.batchDraw();
+			if (!isApplyingHistory) saveHistory();
 			resolve(group);
 		};
 		nativeImg.src = src;

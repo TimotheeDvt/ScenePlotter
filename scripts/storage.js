@@ -164,12 +164,13 @@ function applyHistory(step) {
 		state.cables.forEach(c => {
 			const sn = stage.findOne('#' + c.fromId);
 			const en = stage.findOne('#' + c.toId);
-			if (sn && en) createCable(sn, en, c.midPoints, c.color, c.label, c.orthoInverse);
+			if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
 		});
 		isApplyingHistory = false;
 		mainLayer.draw();
 	});
 	isOrtho = state.isOrtho;
+	document.getElementById('orthoToggle').checked = isOrtho;
 }
 
 function exportScene(format) {

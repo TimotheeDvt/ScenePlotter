@@ -155,7 +155,6 @@ function cableRedraw(cableObj, line, isOrtho) {
 	// }
 
 	if (selectedCable === cableObj) {
-		updateSelectionUI()
 		const lengthInput = document.getElementById('cable-length');
 		if (lengthInput) {
 			const length = calculateCableLength(cableObj);

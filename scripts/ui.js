@@ -120,9 +120,9 @@ function updateSelectionUI() {
 				document.getElementById('note-size-input').value = note.fontSize();
 			}
 		} else if (cables.filter(c => c.isSelected).length === 1 && selectedGears.length === 0) {
-			cableProps.style.display = 'block';
-			document.getElementById('cable-color-picker').value = CABLE_FAMILIES[selectedCable.family].color;
 			const selCable = cables.find(c => c.isSelected);
+			cableProps.style.display = 'block';
+			document.getElementById('cable-color-picker').value = CABLE_FAMILIES[selCable.family].color;
 			selectCable(selCable);
 		} else {
 			document.getElementById('prop-title').innerText = "Sélection multiple";

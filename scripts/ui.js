@@ -306,7 +306,7 @@ document.getElementById('prop-size-cm').oninput = (e) => {
 		const img = gear.findOne('.icon'), text = gear.findOne('Text');
 		const ratio = img.height() / img.width();
 		img.width(val); img.height(val * ratio);
-		text.width(val); text.y(val + 50);
+		text.width(val); text.y(val * ratio + 50);
 		updateIO();
 		saveHistory();
 	}

@@ -160,52 +160,43 @@ function deselectAll() {
 }
 
 // --- ACTIONS ---
+function destroyCable(c) {
+	if (c.line) c.line.destroy();
+	if (c.label) c.label.destroy();
+	if (c.handlesGroup) c.handlesGroup.destroy();
+	resetAnchorAfterDelete(c.fromId);
+	resetAnchorAfterDelete(c.toId);
+}
+
 function executeDelete() {
+	// Selected cables first (single selection, box selection or Ctrl+A)
+	const cablesToDelete = cables.filter(c => c.isSelected || c === selectedCable);
+	cablesToDelete.forEach(destroyCable);
+	cables = cables.filter(c => !cablesToDelete.includes(c));
+	selectedCable = null;
+
 	if (selectedGears.length > 0) {
 		selectedGears.forEach(gear => {
-			// if gear is a note
-			if (gear.hasName('free-text')) {
+			if (!gear.hasName('gear')) {
 				gear.destroy();
 				return;
 			}
 
-			const gearAnchors = gear.find('.anchor');
-			const anchorIds = gearAnchors.map(a => a.id());
+			const anchorIds = gear.find('.anchor').map(a => a.id());
 
 			cables = cables.filter(c => {
 				if (anchorIds.includes(c.fromId) || anchorIds.includes(c.toId)) {
-					if (c.line) c.line.destroy();
-					if (c.label) c.label.destroy();
-					if (c.handlesGroup) c.handlesGroup.destroy();
-
-					const otherAnchorId = anchorIds.includes(c.fromId) ? c.toId : c.fromId;
-					resetAnchorAfterDelete(otherAnchorId);
-
+					destroyCable(c);
 					return false;
 				}
 				return true;
 			});
 
-			const targetLayer = gear.getLayer();
 			gear.destroy();
-
-			if (targetLayer) targetLayer.batchDraw();
 		});
 
 		selectedGears = [];
 		tr.nodes([]);
-	}
-
-	if (selectedCable) {
-		if (selectedCable.line) selectedCable.line.destroy();
-		if (selectedCable.label) selectedCable.label.destroy();
-		if (selectedCable.handlesGroup) selectedCable.handlesGroup.destroy();
-
-		resetAnchorAfterDelete(selectedCable.fromId);
-		resetAnchorAfterDelete(selectedCable.toId);
-
-		cables = cables.filter(c => c !== selectedCable);
-		selectedCable = null;
 	}
 
 	mainLayer.batchDraw();
@@ -217,7 +208,13 @@ function executeDelete() {
 
 function copyGears() {
 	if (selectedGears.length === 0) return;
-	clipboard = selectedGears.map(gear => ({
+	clipboard = selectedGears.map(gear => gear.hasName('free-text') ? {
+		type: 'note',
+		text: gear.text(),
+		color: gear.fill(),
+		fontSize: gear.fontSize()
+	} : {
+		type: 'gear',
 		src: gear.findOne('.icon').image().src,
 		label: gear.findOne('Text').text(),
 		connections: JSON.parse(JSON.stringify(gear.connections)),
@@ -228,12 +225,13 @@ function copyGears() {
 			y: a.y(),
 			color: a.fill(),
 			family: a.family,
-			iotype: a.iotype
+			iotype: a.iotype,
+			i: a.i
 		})),
 		rotation: gear.rotation(),
 		path: gear.path,
 		assetName: gear.assetName
-	}));
+	});
 }
 
 function pasteGears() {
@@ -245,6 +243,10 @@ function pasteGears() {
 	};
 
 	clipboard.forEach(c => {
+		if (c.type === 'note') {
+			addNewNote(c.text, pos.x, pos.y, c.color, c.fontSize);
+			return;
+		}
 		addEquipment(
 			c.src,
 			pos.x,

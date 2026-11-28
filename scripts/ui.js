@@ -153,6 +153,7 @@ function deselectAll() {
 	document.getElementById('canvas-props').style.display = 'flex';
 	document.getElementById('gear-props').style.display = 'none';
 	document.getElementById('cable-props').style.display = 'none';
+	document.getElementById('text-props').style.display = 'none';
 	document.getElementById('selection-actions').style.display = 'none';
 	document.getElementById('prop-title').innerText = "Stage properties";
 	mainLayer.batchDraw();

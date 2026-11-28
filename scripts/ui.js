@@ -476,7 +476,6 @@ function initCategoryGroups() {
 initCategoryGroups();
 refreshGroupToggles();
 
-document.getElementById('projName').value = genName();
 if (typeof SVG_LIBRARY !== 'undefined') {
 	const lib = document.getElementById('library-container');
 	const cats = {};

@@ -1,3 +1,9 @@
+// Longest stock cable of a family, in centimeters (Infinity when unknown)
+function maxCableLengthCm(family) {
+	const lengths = CABLE_FAMILIES[family]?.lengths;
+	return lengths && lengths.length ? Math.max(...lengths) * 100 : Infinity;
+}
+
 function updateAllCables() {
 	cables.forEach(c => c.redraw());
 	mainLayer.batchDraw();
@@ -147,9 +153,18 @@ function cableRedraw(cableObj, line, isOrtho) {
 	// 	cableObj.label.position({ x: (startPos.x + endPos.x) / 2, y: (startPos.y + endPos.y) / 2 - 15 });
 	// }
 
+	// Dashed line when no stock cable is long enough
+	const lengthCm = parseFloat(calculateCableLength(cableObj));
+	const maxCm = maxCableLengthCm(cableObj.family);
+	cableObj.tooLong = lengthCm > maxCm;
+	line.dash(cableObj.tooLong ? [100, 80] : []);
+
 	if (selectedCable === cableObj) {
 		const lengthInput = document.getElementById('cable-length');
-		if (lengthInput) lengthInput.value = formatLength(parseFloat(calculateCableLength(cableObj)));
+		if (lengthInput) {
+			lengthInput.value = formatLength(lengthCm) + (cableObj.tooLong ? ` (max ${formatLength(maxCm)})` : '');
+			lengthInput.style.color = cableObj.tooLong ? '#e74c3c' : '#2ecc71';
+		}
 	}
 }
 

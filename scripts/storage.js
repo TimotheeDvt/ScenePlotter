@@ -312,14 +312,12 @@ function exportGearList() {
 		if (!familyConfig || familyConfig.label == "MULTI") return;
 		// calculateCableLength returns centimeters; stock lengths are in meters
 		const actualLengthM = parseFloat(calculateCableLength(c)) / 100;
-		let finalLength = Math.ceil(actualLengthM);
-		if (familyConfig.lengths) {
-			const sortedAvailable = [...familyConfig.lengths].sort((a, b) => a - b);
-			const upperLength = sortedAvailable.find(l => l >= actualLengthM);
-			if (upperLength !== undefined) finalLength = upperLength;
-		}
+		const sortedAvailable = [...(familyConfig.lengths || [])].sort((a, b) => a - b);
+		const upperLength = sortedAvailable.find(l => l >= actualLengthM);
 
-		const label = `${finalLength}m`;
+		const label = upperLength !== undefined
+			? `${upperLength}m`
+			: `${Math.ceil(actualLengthM)}m - WARNING: longer than the longest stock cable (${sortedAvailable[sortedAvailable.length - 1]}m)`;
 
 		if (!groupedCables[c.family]) groupedCables[c.family] = {};
 		groupedCables[c.family][label] = (groupedCables[c.family][label] || 0) + 1;

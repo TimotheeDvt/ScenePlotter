@@ -273,11 +273,12 @@ const SVG_LIBRARY = [
 	},
 ];
 
+// lengths: stock cable lengths in meters, as commonly sold / found in rental stock
 const CABLE_FAMILIES = {
-	xlr: { label: "XLR", color: "#0000FF", types: ["in", "out"], lengths: [2, 3, 6, 25, 32] },
-	jack: { label: "Jack", color: "#000000", types: ["in", "out"], lengths: [2, 3, 6] },
-	elec: { label: "Electricity", color: "#FFFFFF", types: ["in", "out"], lengths: [2, 3, 6] },
-	aes: { label: "AES", color: "#FF0000", types: ["in", "out"], lengths: [2, 3, 6] },
-	dmx: { label: "DMX", color: "#800080", types: ["in", "out"], lengths: [2, 3, 6] },
-	MULTI: { label: "MULTI", color: "#00ff00", types: ["in", "out"], lengths: [2, 3, 6] }
+	xlr: { label: "XLR", color: "#0000FF", types: ["in", "out"], lengths: [1, 3, 5, 10, 15, 20, 30, 50] },
+	jack: { label: "Jack", color: "#000000", types: ["in", "out"], lengths: [1, 3, 6, 10] },
+	elec: { label: "Electricity", color: "#FFFFFF", types: ["in", "out"], lengths: [1.5, 3, 5, 10, 15, 25, 50] },
+	aes: { label: "AES", color: "#FF0000", types: ["in", "out"], lengths: [1, 2, 3, 5, 10, 15, 20, 30, 50, 75, 100] },
+	dmx: { label: "DMX", color: "#800080", types: ["in", "out"], lengths: [1, 3, 5, 10, 15, 20, 30, 50] },
+	MULTI: { label: "MULTI", color: "#00ff00", types: ["in", "out"], lengths: [10, 15, 20, 30, 50] }
 };

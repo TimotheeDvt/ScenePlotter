@@ -157,6 +157,7 @@ stage.on('mousemove touchmove', (e) => {
 		const dy = snappedY - selectionStartPos.y;
 		const distancePx = Math.sqrt(dx * dx + dy * dy);
 		measurementText.text(formatLength(distancePx / PX_PER_CM));
+		measurementText.fill('#2ecc71');
 		measurementText.position({ x: snappedX + 100, y: snappedY - 150 });
 
 		tempLayer.batchDraw();
@@ -196,7 +197,11 @@ stage.on('mousemove touchmove', (e) => {
 		} else {
 			distancePx = Math.sqrt(dx * dx + dy * dy);
 		}
-		measurementText.text(formatLength(distancePx / PX_PER_CM));
+		const lengthCm = distancePx / PX_PER_CM;
+		const maxCm = maxCableLengthCm(activeAnchor.family);
+		const tooLong = lengthCm > maxCm;
+		measurementText.text(formatLength(lengthCm) + (tooLong ? ` (max ${formatLength(maxCm)})` : ''));
+		measurementText.fill(tooLong ? '#e74c3c' : '#2ecc71');
 		measurementText.position({ x: pos.x + 100, y: pos.y - 150 });
 		measurementText.visible(true);
 		tempLayer.batchDraw();

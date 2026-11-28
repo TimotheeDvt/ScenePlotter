@@ -264,19 +264,16 @@ function exportGearList() {
 	cables.forEach(c => {
 		const familyConfig = CABLE_FAMILIES[c.family];
 		if (!familyConfig || familyConfig.label == "MULTI") return;
-		const actualLengthCm = (c.length || calculateCableLength(c)) / PX_PER_CM;
-		let finalLength = actualLengthCm;
-		if (familyConfig && familyConfig.lengths) {
+		// calculateCableLength returns centimeters; stock lengths are in meters
+		const actualLengthM = parseFloat(calculateCableLength(c)) / 100;
+		let finalLength = Math.ceil(actualLengthM);
+		if (familyConfig.lengths) {
 			const sortedAvailable = [...familyConfig.lengths].sort((a, b) => a - b);
-			const upperLength = sortedAvailable.find(l => l >= actualLengthCm);
-			if (upperLength !== undefined) {
-				finalLength = upperLength;
-			} else {
-				finalLength = Math.ceil(actualLengthCm);
-			}
+			const upperLength = sortedAvailable.find(l => l >= actualLengthM);
+			if (upperLength !== undefined) finalLength = upperLength;
 		}
 
-		const label = `${finalLength}${typeof finalLength === 'number' ? 'm' : 'cm'}`;
+		const label = `${finalLength}m`;
 
 		if (!groupedCables[c.family]) groupedCables[c.family] = {};
 		groupedCables[c.family][label] = (groupedCables[c.family][label] || 0) + 1;

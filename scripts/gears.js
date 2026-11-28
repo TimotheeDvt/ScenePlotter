@@ -167,13 +167,17 @@ function addEventListenersGroup(group) {
 		selectGear(group, e.evt.ctrlKey || e.evt.metaKey);
 	});
 
-	group.on('dragstart', () => { if (isMeasuring) group.stopDrag(); });
+	group.on('dragstart', () => {
+		if (isMeasuring) { group.stopDrag(); return; }
+		beginHandleDrag(group);
+	});
 
 	group.on('dragmove', () => {
 		group.position({
 			x: Math.round(group.x() / SNAP_SIZE) * SNAP_SIZE,
 			y: Math.round(group.y() / SNAP_SIZE) * SNAP_SIZE
 		});
+		updateHandleDrag();
 		updateAllCables();
 	});
 
@@ -183,7 +187,11 @@ function addEventListenersGroup(group) {
 		saveHistory();
 	});
 
-	group.on('dragend', () => saveHistory());
+	group.on('dragend', () => {
+		endHandleDrag();
+		updateAllCables();
+		saveHistory();
+	});
 }
 
 function addEventListenersAnchor(c, img, group) {

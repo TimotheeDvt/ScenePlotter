@@ -19,20 +19,40 @@ tr.on('transform', () => {
 
 tr.on('transformend', () => { updateAllCables(); saveHistory(); });
 
-tr.on('dragmove', (e) => {
-	selectedGears.forEach(g => {
-		const cableObj = cables.find(c => c.fromId.startsWith(g.id() + '-') || c.toId.startsWith(g.id() + '-'));
+// Cable handles follow dragged gears by the leader gear's snapped offset
+let handleDrag = null;
 
-		if (cableObj && cableObj.handles.length > 0) {
-			cableObj.handles.forEach(h => {
-				h.x(h.x() + e.evt.movementX / stage.scaleX());
-				h.y(h.y() + e.evt.movementY / stage.scaleY());
-			});
-		}
+function beginHandleDrag(leader) {
+	if (handleDrag || !leader) return;
+	const moving = selectedGears.includes(leader) ? selectedGears.filter(n => n.hasName('gear')) : [leader];
+	const prefixes = moving.map(g => g.id() + '-');
+	const touches = id => prefixes.some(p => id.startsWith(p));
+	const handles = new Set();
+	cables.forEach(c => {
+		if (touches(c.fromId) || touches(c.toId)) c.handles.forEach(h => handles.add(h));
 	});
+	handleDrag = {
+		leader,
+		origin: { x: leader.x(), y: leader.y() },
+		handles: [...handles].map(h => ({ h, x: h.x(), y: h.y() }))
+	};
+}
 
-	updateAllCables();
-});
+function updateHandleDrag() {
+	if (!handleDrag) return;
+	const dx = handleDrag.leader.x() - handleDrag.origin.x;
+	const dy = handleDrag.leader.y() - handleDrag.origin.y;
+	handleDrag.handles.forEach(({ h, x, y }) => h.position({ x: x + dx, y: y + dy }));
+}
+
+function endHandleDrag() {
+	updateHandleDrag();
+	handleDrag = null;
+}
+
+tr.on('dragstart', () => beginHandleDrag(selectedGears.find(n => n.hasName('gear'))));
+tr.on('dragmove', () => { updateHandleDrag(); updateAllCables(); });
+tr.on('dragend', () => { endHandleDrag(); updateAllCables(); });
 
 // Zoom
 stage.on('wheel', (e) => {

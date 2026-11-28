@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -122,11 +122,11 @@
         <div id="gear-props" style="display:none;">
             <div class="field-row">
                 <div class="field field-wide">
-                    <label>Nom de l'élément</label>
+                    <label>Element name</label>
                     <input type="text" id="prop-label">
                 </div>
                 <div class="field">
-                    <label>Taille (cm)</label>
+                    <label>Size (cm)</label>
                     <input type="number" id="prop-size-cm" step="0.1">
                 </div>
             </div>
@@ -146,19 +146,19 @@
         </div>
 
         <div id="text-props" style="display:none;">
-            <label>Texte de la note</label>
+            <label>Note text</label>
             <textarea id="note-text-input" rows="3"
                 style="width:100%; background:#3c3c3c; color:white; border:1px solid #555;"></textarea>
 
-            <label>Couleur du texte</label>
+            <label>Text color</label>
             <input type="color" id="note-color-picker" style="padding: 2px;">
 
-            <label>Taille de police</label>
+            <label>Font size</label>
             <input type="number" id="note-size-input" min="10" max="100">
         </div>
 
         <div id="selection-actions" style="display:none;">
-            <button style="background:#e74c3c; margin-top:20px" id="btn-delete">Delete (Suppr)</button>
+            <button style="background:#e74c3c; margin-top:20px" id="btn-delete">Delete (Del)</button>
             <button style="background:#444; margin-top:5px" onclick="deselectAll()">Deselect</button>
         </div>
     </div>

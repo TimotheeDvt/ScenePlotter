@@ -91,7 +91,7 @@ stage.on('mousedown', (e) => {
 
 	if (e.evt.shiftKey) {
 		const pos = stage.getRelativePointerPosition();
-		isMeasuring = true; // <--- Crucial : il manquait cette ligne
+		isMeasuring = true;
 
 		const local_snap_size = SNAP_SIZE / 2;
 		selectionStartPos = {
@@ -99,14 +99,14 @@ stage.on('mousedown', (e) => {
 			y: Math.round(pos.y / local_snap_size) * local_snap_size
 		};
 
-		// Préparation visuelle
+		// Show the measuring tool
 		measurementStartCircle.position(selectionStartPos).visible(true);
 		measurementEndCircle.position(selectionStartPos).visible(true);
 		measurementLine.points([selectionStartPos.x, selectionStartPos.y, selectionStartPos.x, selectionStartPos.y]).visible(true);
 		measurementText.text('0.00 cm').visible(true);
 
 		tempLayer.draw();
-		return; // On arrête ici pour ne pas déclencher la sélection
+		return; // Don't start a box selection
 	}
 
 	if (e.target !== stage) return;

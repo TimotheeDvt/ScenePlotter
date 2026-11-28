@@ -126,7 +126,7 @@ function updateSelectionUI() {
 			document.getElementById('cable-color-picker').value = CABLE_FAMILIES[selCable.family].color;
 			selectCable(selCable);
 		} else {
-			document.getElementById('prop-title').innerText = "Sélection multiple";
+			document.getElementById('prop-title').innerText = "Multiple selection";
 		}
 	} else { deselectAll(); }
 }
@@ -538,7 +538,7 @@ function getBase64FromSVGPath(path) {
 // --- UTILS ---
 function genName() {
 	const d = new Date();
-	return `Ma scene ${d.getDate().toString().padStart(2, '0')}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getFullYear()}`;
+	return `My stage ${d.getDate().toString().padStart(2, '0')}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getFullYear()}`;
 }
 
 function getRectPos(index, total, width, height) {
@@ -619,7 +619,7 @@ function setAllCategories(collapse) {
 	});
 }
 
-function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff", fontSize = 160, select = true, rotation = 0) {
+function addNewNote(text = "New note", x = 100, y = 100, color = "#ffffff", fontSize = 160, select = true, rotation = 0) {
 	const note = new Konva.Text({
 		text: text,
 		x: x,
@@ -679,9 +679,9 @@ function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff",
 
 function refreshFamilyInputs(gear) {
 	const container = document.getElementById('family-inputs-container');
-	container.innerHTML = ''; // On vide
+	container.innerHTML = '';
 
-	// Pour chaque famille définie dans la config
+	// One block per cable family defined in the config
 	Object.keys(CABLE_FAMILIES).forEach(famKey => {
 		const fam = CABLE_FAMILIES[famKey];
 		const conn = gear.connections[famKey] || { in: 0, out: 0 };
@@ -784,10 +784,10 @@ function refreshGroupToggles() {
 	const container = document.getElementById('groups-toggles-container');
 	if (!container) return;
 
-	// On vide pour éviter les doublons au rafraîchissement
+	// Clear to avoid duplicates when refreshing
 	container.innerHTML = '';
 
-	// Toggle spécial pour les câbles
+	// Special toggle for cables
 	const cableDiv = document.createElement('div');
 	cableDiv.className = 'toggle-container not-hidden';
 	cableDiv.id = 'toggle-cables';
@@ -799,11 +799,11 @@ function refreshGroupToggles() {
         </label>`;
 	container.appendChild(cableDiv);
 
-	// Toggles pour chaque groupe Konva existant
+	// One toggle per existing Konva category group
 	Object.keys(categoryGroups).forEach(cat => {
 		const div = document.createElement('div');
 		div.className = 'toggle-container not-hidden';
-		// Utilisation d'un ID cohérent pour le CSS
+		// Consistent id, used by the CSS
 		div.id = `toggle-${cat.replace(/\s+/g, '-').toLowerCase()}`;
 		div.innerHTML = `
             <label style="margin:0; font-size: 10px;">${cat}</label>
@@ -828,7 +828,7 @@ function toggleCategoryGroup(category, isVisible) {
 		const group = categoryGroups[category];
 		if (group) {
 			group.visible(isVisible);
-			// On reconstruit l'ID comme dans refreshGroupToggles
+			// Same id as built in refreshGroupToggles
 			const divId = `toggle-${category.replace(/\s+/g, '-').toLowerCase()}`;
 			const relatedDiv = document.getElementById(divId);
 			if (relatedDiv) {

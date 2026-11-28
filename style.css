@@ -19,6 +19,30 @@ body {
   border-left: 1px solid #333;
   padding: 15px;
   box-sizing: border-box;
+  flex-shrink: 0;
+  overflow-x: hidden;
+}
+
+/* Sidebar resize handles */
+.resizer {
+  width: 5px;
+  margin: 0 -2px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  position: relative;
+  z-index: 10;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.resizer:hover,
+.resizer.dragging {
+  background: #007acc;
+}
+
+body.resizing {
+  cursor: col-resize;
+  user-select: none;
 }
 
 /* LEFT SIDEBAR (Library & Categories) */
@@ -66,7 +90,7 @@ body {
 /* Asset Grid & Items */
 .bank-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
   gap: 8px;
   padding: 10px;
 }
@@ -76,6 +100,10 @@ body {
 }
 
 .bank-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   background: #3e3e3e;
   padding: 5px;
   border-radius: 4px;
@@ -90,9 +118,16 @@ body {
   border: 1px solid #555;
 }
 
+.bank-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bank-item img {
   width: 100%;
-  height: 40px;
+  height: auto;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
   pointer-events: none;
   background-color: transparent;
@@ -101,6 +136,7 @@ body {
 /* MAIN CANVAS AREA */
 #canvas-container {
   flex-grow: 1;
+  min-width: 0;
   background: #333;
   position: relative;
   overflow: hidden;
@@ -271,11 +307,26 @@ input:checked+.slider:before {
 
 #cable-color {
   width: 100%;
-  height: 50px;
   border: none;
   margin-top: 10px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 6px;
+}
+
+#cable-color span {
+  min-width: 0;
+}
+
+#cable-color label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cable-color input {
+  height: 28px;
+  margin-bottom: 0;
 }
 
 #color-history-list {
@@ -301,6 +352,22 @@ input:checked+.slider:before {
   transform: scale(1.2);
 }
 
+#groups-toggles-container .toggle-container {
+  margin-bottom: 0;
+  gap: 8px;
+  min-width: 0;
+}
+
+#groups-toggles-container .toggle-container label:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.switch {
+  flex-shrink: 0;
+}
+
 #canvas-props {
   display: flex;
   flex-direction: column;
@@ -310,6 +377,10 @@ input:checked+.slider:before {
 
 #groups-toggles-container {
   flex-grow: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  align-content: start;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #444 #252526;
@@ -354,4 +425,44 @@ input:checked+.slider:before {
 
 .tooltip:hover .tooltiptextL {
   visibility: visible;
+}
+/* RESPONSIVE SIDEBAR LAYOUT HELPERS */
+/* Fields sit side by side when the panel is wide enough, stack otherwise */
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.field {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.field label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-wide {
+  flex: 2 1 150px;
+}
+
+
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  column-gap: 8px;
+}
+
+/* Gear connection counts: one card per cable family */
+#family-inputs-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+#family-inputs-container > div {
+  margin-bottom: 0 !important;
 }

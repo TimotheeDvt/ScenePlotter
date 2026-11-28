@@ -329,10 +329,72 @@ window.addEventListener('keydown', (e) => {
 });
 
 stage.on('click tap', (e) => { if (e.target === stage) deselectAll(); });
-window.addEventListener('resize', () => {
+function fitStageToContainer() {
 	stage.width(container.offsetWidth);
 	stage.height(container.offsetHeight);
 	drawGrid();
 	updateAllCables();
+}
+window.addEventListener('resize', fitStageToContainer);
+
+// Resizable side panels
+const SIDEBAR_MIN = 200;
+const SIDEBAR_MAX = 600;
+const SIDEBAR_DEFAULT = 280;
+
+function setSidebarWidth(panel, width) {
+	const w = Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, width));
+	panel.style.width = w + 'px';
+	return w;
+}
+
+document.querySelectorAll('.resizer').forEach(handle => {
+	const panel = document.getElementById(handle.dataset.target);
+	const isLeft = handle.dataset.side === 'left';
+	const storageKey = 'sidebarWidth-' + handle.dataset.target;
+
+	try {
+		const saved = parseInt(localStorage.getItem(storageKey));
+		if (saved) setSidebarWidth(panel, saved);
+	} catch (err) { /* storage unavailable */ }
+
+	let startX = 0, startWidth = 0, frame = null;
+
+	const onMove = (e) => {
+		const dx = e.clientX - startX;
+		setSidebarWidth(panel, startWidth + (isLeft ? dx : -dx));
+		if (!frame) frame = requestAnimationFrame(() => { frame = null; fitStageToContainer(); });
+	};
+
+	const onUp = (e) => {
+		handle.releasePointerCapture(e.pointerId);
+		handle.removeEventListener('pointermove', onMove);
+		handle.removeEventListener('pointerup', onUp);
+		handle.classList.remove('dragging');
+		document.body.classList.remove('resizing');
+		fitStageToContainer();
+		try { localStorage.setItem(storageKey, parseInt(panel.style.width)); } catch (err) { }
+	};
+
+	handle.addEventListener('pointerdown', (e) => {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		startX = e.clientX;
+		startWidth = panel.getBoundingClientRect().width;
+		handle.setPointerCapture(e.pointerId);
+		handle.addEventListener('pointermove', onMove);
+		handle.addEventListener('pointerup', onUp);
+		handle.classList.add('dragging');
+		document.body.classList.add('resizing');
+	});
+
+	handle.addEventListener('dblclick', () => {
+		setSidebarWidth(panel, SIDEBAR_DEFAULT);
+		fitStageToContainer();
+		try { localStorage.removeItem(storageKey); } catch (err) { }
+	});
 });
+// Match the stage to restored panel widths; ui.js draws the grid and centers afterwards
+stage.width(container.offsetWidth);
+stage.height(container.offsetHeight);
 stage.container().addEventListener('contextmenu', (e) => e.preventDefault());

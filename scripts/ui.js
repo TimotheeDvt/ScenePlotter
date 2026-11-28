@@ -109,6 +109,7 @@ function updateSelectionUI() {
 				document.getElementById('prop-title').innerText = "Element Properties";
 				document.getElementById('prop-label').value = gear.findOne('Text').text();
 				document.getElementById('prop-size-cm').value = (gear.findOne('.icon').width() / PX_PER_CM).toFixed(1);
+				refreshFamilyInputs(gear);
 			} else if (selectedGears[0].hasName('free-text')) {
 				textProps.style.display = 'block';
 				document.getElementById('prop-title').innerText = "Free Text Properties";
@@ -647,9 +648,9 @@ function refreshFamilyInputs(gear) {
 		div.innerHTML = `
             <label style="color:${fam.color}">${fam.label}</label>
             <div style="display: flex; gap: 5px;">
-                <input type="number" placeholder="In" value="${conn.in}"
+                <input type="number" min="0" placeholder="In" value="${conn.in}"
                     onchange="updateGearConnections('${famKey}', 'in', this.value)" style="flex:1">
-                <input type="number" placeholder="Out" value="${conn.out}"
+                <input type="number" min="0" placeholder="Out" value="${conn.out}"
                     onchange="updateGearConnections('${famKey}', 'out', this.value)" style="flex:1">
             </div>
         `;
@@ -662,10 +663,30 @@ function updateGearConnections(family, type, value) {
 	const gear = selectedGears[0];
 
 	if (!gear.connections[family]) gear.connections[family] = { in: 0, out: 0 };
-	gear.connections[family][type] = parseInt(value) || 0;
+	const count = Math.max(0, parseInt(value) || 0);
+	gear.connections[family][type] = count;
 
-	gear.find('.anchor').forEach(a => a.destroy());
-	generateDefaultAnchors(gear, gear.connections);
+	const sameKind = gear.find('.anchor').filter(a => a.family === family && a.iotype === type);
+
+	// Remove extra anchors and any cable plugged into them
+	sameKind.filter(a => a.i >= count).forEach(a => {
+		cables = cables.filter(c => {
+			if (c.fromId === a.id() || c.toId === a.id()) {
+				destroyCable(c);
+				return false;
+			}
+			return true;
+		});
+		a.destroy();
+	});
+
+	// Add missing anchors on the gear perimeter
+	const img = gear.findOne('.icon');
+	for (let i = 0; i < count; i++) {
+		if (sameKind.some(a => a.i === i)) continue;
+		const pos = getRectPos(i, count, img.width(), img.height());
+		createSingleAnchor(gear, pos.x, pos.y, family, type, null, i);
+	}
 
 	updateAllCables();
 	saveHistory();

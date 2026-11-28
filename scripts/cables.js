@@ -95,19 +95,7 @@ function addHandleToCable(cableObj, group, x, y, redraw, isInit = false) {
 	h.on('contextmenu', (e) => {
 		e.evt.preventDefault(); h.destroy();
 		cableObj.handles = cableObj.handles.filter(handle => handle !== h);
-		const length = calculateCableLength(cableObj);
-		const lengthInput = document.getElementById('cable-length');
-		if (lengthInput) {
-			const lengthCm = parseFloat(length);
-			if (lengthCm >= 100) {
-				const meters = Math.floor(lengthCm / 100);
-				const centimeters = Math.round(lengthCm % 100);
-				lengthInput.value = `${meters} m ${centimeters} cm`;
-			} else {
-				lengthInput.value = `${Math.round(lengthCm)} cm`;
-			}
-		}
-		redraw();
+		redraw(); // also refreshes the length field when this cable is selected
 		saveHistory();
 	});
 
@@ -161,17 +149,7 @@ function cableRedraw(cableObj, line, isOrtho) {
 
 	if (selectedCable === cableObj) {
 		const lengthInput = document.getElementById('cable-length');
-		if (lengthInput) {
-			const length = calculateCableLength(cableObj);
-			const lengthCm = parseFloat(length);
-			if (lengthCm >= 100) {
-				const meters = Math.floor(lengthCm / 100);
-				const centimeters = Math.round(lengthCm % 100);
-				lengthInput.value = `${meters} m ${centimeters} cm`;
-			} else {
-				lengthInput.value = `${Math.round(lengthCm)} cm`;
-			}
-		}
+		if (lengthInput) lengthInput.value = formatLength(parseFloat(calculateCableLength(cableObj)));
 	}
 }
 

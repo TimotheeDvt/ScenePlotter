@@ -19,6 +19,15 @@ let isMeasuring = false;
 let allCablesVisible = true;
 let idEquivalents = {};
 
+// "3 m 20 cm" style label for a length in centimeters
+function formatLength(lengthCm) {
+	const total = Math.round(lengthCm);
+	const meters = Math.floor(total / 100);
+	const centimeters = total % 100;
+	if (meters === 0) return `${centimeters} cm`;
+	return centimeters === 0 ? `${meters} m` : `${meters} m ${centimeters} cm`;
+}
+
 // Constants
 let PX_PER_CM = 15;
 let ANCHOR_HIT_RADIUS = 40;

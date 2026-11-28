@@ -10,7 +10,6 @@ tr.on('transform', () => {
 		}
 		if (!gear.hasName('gear')) return;
 		const img = gear.findOne('.icon');
-		const text = gear.findOne('Text');
 		const newWidth = img.width() * img.scaleX();
 		const newHeight = img.height() * img.scaleY();
 
@@ -19,7 +18,7 @@ tr.on('transform', () => {
 		}
 
 		img.width(newWidth); img.height(newHeight); img.scaleX(1); img.scaleY(1);
-		text.width(newWidth); text.y(newHeight + 50);
+		layoutGearLabel(gear);
 	});
 	updateIO();
 	updateAllCables();

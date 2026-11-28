@@ -150,12 +150,22 @@ function addUI(group, nativeImg, labelText, width, height) {
 	});
 
 	const label = new Konva.Text({
-		text: labelText, fontSize: 120, fill: 'white', y: finalHeight + 50,
-		width: finalWidth, align: 'center', fontStyle: 'bold',
-		listening: false, visible: labelText !== ""
+		text: labelText, fontSize: 120, fill: 'white', fontStyle: 'bold', align: 'center',
+		wrap: 'none', listening: false, visible: labelText !== ""
 	});
 
 	group.add(img, label);
+	layoutGearLabel(group);
+}
+
+// Single-line label centered under the gear; it may be wider than the gear itself
+function layoutGearLabel(group) {
+	const img = group.findOne('.icon');
+	const text = group.findOne('Text');
+	if (!img || !text) return;
+	text.width('auto');
+	text.x((img.width() - text.width()) / 2);
+	text.y(img.height() + 50);
 }
 
 function addEventListenersGroup(group) {

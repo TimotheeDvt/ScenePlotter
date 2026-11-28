@@ -336,6 +336,7 @@ document.getElementById('prop-label').oninput = (e) => {
 	if (selectedGears.length === 1) {
 		const t = selectedGears[0].findOne('Text');
 		t.text(e.target.value); t.visible(e.target.value !== "");
+		layoutGearLabel(selectedGears[0]);
 		if (selectedGears[0].getLayer()) {
 			selectedGears[0].getLayer().batchDraw();
 		}
@@ -346,10 +347,10 @@ document.getElementById('prop-size-cm').oninput = (e) => {
 	const val = parseFloat(e.target.value) * PX_PER_CM;
 	if (val > 10) {
 		const gear = selectedGears[0];
-		const img = gear.findOne('.icon'), text = gear.findOne('Text');
+		const img = gear.findOne('.icon');
 		const ratio = img.height() / img.width();
 		img.width(val); img.height(val * ratio);
-		text.width(val); text.y(val * ratio + 50);
+		layoutGearLabel(gear);
 		updateIO();
 	}
 };

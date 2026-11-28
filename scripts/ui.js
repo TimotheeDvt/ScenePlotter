@@ -211,61 +211,103 @@ function executeDelete() {
 
 function copyGears() {
 	if (selectedGears.length === 0) return;
-	clipboard = selectedGears.map(gear => gear.hasName('free-text') ? {
-		type: 'note',
-		text: gear.text(),
-		color: gear.fill(),
-		fontSize: gear.fontSize()
-	} : {
-		type: 'gear',
-		src: gear.findOne('.icon').image().src,
-		label: gear.findOne('Text').text(),
-		connections: JSON.parse(JSON.stringify(gear.connections)),
-		width: gear.findOne('.icon').width(),
-		height: gear.findOne('.icon').height(),
-		anchors: gear.find('.anchor').map(a => ({
-			x: a.x(),
-			y: a.y(),
-			color: a.fill(),
-			family: a.family,
-			iotype: a.iotype,
-			i: a.i
-		})),
-		rotation: gear.rotation(),
-		path: gear.path,
-		assetName: gear.assetName
-	});
+	const items = selectedGears.filter(n => n.hasName('gear') || n.hasName('free-text'));
+	if (items.length === 0) return;
+
+	// Positions are stored relative to the top-left item so the layout is kept on paste
+	const origin = {
+		x: Math.min(...items.map(n => n.x())),
+		y: Math.min(...items.map(n => n.y()))
+	};
+
+	const copiedGears = items.filter(n => n.hasName('gear'));
+	const anchorRef = id => {
+		for (let g = 0; g < copiedGears.length; g++) {
+			const idx = copiedGears[g].find('.anchor').findIndex(a => a.id() === id);
+			if (idx !== -1) return { gear: g, anchor: idx };
+		}
+		return null;
+	};
+
+	clipboard = {
+		items: items.map(node => node.hasName('free-text') ? {
+			type: 'note',
+			dx: node.x() - origin.x,
+			dy: node.y() - origin.y,
+			text: node.text(),
+			color: node.fill(),
+			fontSize: node.fontSize(),
+			rotation: node.rotation()
+		} : {
+			type: 'gear',
+			dx: node.x() - origin.x,
+			dy: node.y() - origin.y,
+			src: node.findOne('.icon').image().src,
+			label: node.findOne('Text').text(),
+			connections: JSON.parse(JSON.stringify(node.connections)),
+			width: node.findOne('.icon').width(),
+			height: node.findOne('.icon').height(),
+			anchors: node.find('.anchor').map(a => ({
+				x: a.x(),
+				y: a.y(),
+				color: a.fill(),
+				family: a.family,
+				iotype: a.iotype,
+				i: a.i
+			})),
+			rotation: node.rotation(),
+			path: node.path,
+			assetName: node.assetName
+		}),
+		// Cables whose both ends are in the copied gears, referenced by gear/anchor index
+		cables: cables.map(c => {
+			const from = anchorRef(c.fromId);
+			const to = anchorRef(c.toId);
+			if (!from || !to) return null;
+			return {
+				from, to,
+				orthoInverse: c.orthoInverse,
+				midPoints: c.handles.map(h => ({ dx: h.x() - origin.x, dy: h.y() - origin.y }))
+			};
+		}).filter(Boolean)
+	};
 }
 
 function pasteGears() {
 	if (!clipboard) return;
 
-	const pos = stage.getRelativePointerPosition() || {
+	const pointer = stage.getRelativePointerPosition() || {
 		x: (stage.width() / 2 - stage.x()) / stage.scaleX(),
 		y: (stage.height() / 2 - stage.y()) / stage.scaleY()
 	};
+	const pos = {
+		x: Math.round(pointer.x / SNAP_SIZE) * SNAP_SIZE,
+		y: Math.round(pointer.y / SNAP_SIZE) * SNAP_SIZE
+	};
 
+	const notes = [];
 	// One undo step for the whole paste
-	withHistoryBatch(() => Promise.all(clipboard.map(c => {
+	withHistoryBatch(() => Promise.all(clipboard.items.map(c => {
 		if (c.type === 'note') {
-			addNewNote(c.text, pos.x, pos.y, c.color, c.fontSize);
+			notes.push(addNewNote(c.text, pos.x + c.dx, pos.y + c.dy, c.color, c.fontSize, false, c.rotation));
 			return null;
 		}
-		return addEquipment(
-			c.src,
-			pos.x,
-			pos.y,
-			null,
-			c.label,
-			c.connections,
-			c.anchors,
-			c.width,
-			c.height,
-			c.rotation,
-			c.path,
-			c.assetName
-		);
-	})));
+		return addEquipment(c.src, pos.x + c.dx, pos.y + c.dy, null, c.label, c.connections, c.anchors,
+			c.width, c.height, c.rotation, c.path, c.assetName);
+	})).then(results => {
+		// Keep gear indexes aligned with the clipboard even if an image failed to load
+		const gears = results.filter((r, k) => clipboard.items[k].type === 'gear');
+		clipboard.cables.forEach(c => {
+			const from = gears[c.from.gear]?.find('.anchor')[c.from.anchor];
+			const to = gears[c.to.gear]?.find('.anchor')[c.to.anchor];
+			if (!from || !to) return;
+			createCable(from, to, c.midPoints.map(p => ({ x: pos.x + p.dx, y: pos.y + p.dy })), "", c.orthoInverse);
+		});
+
+		deselectAll();
+		selectedGears = [...gears.filter(Boolean), ...notes];
+		updateSelectionUI();
+	}));
 }
 
 function cutGears() { copyGears(); executeDelete(); }
@@ -645,6 +687,7 @@ function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff",
 		updateSelectionUI();
 	}
 	saveHistory();
+	return note;
 }
 
 function refreshFamilyInputs(gear) {

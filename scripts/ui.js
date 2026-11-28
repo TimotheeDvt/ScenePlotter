@@ -608,9 +608,12 @@ function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff",
 		if (note.getLayer()) note.getLayer().batchDraw();
 	});
 
+	note.on('dragstart', () => { if (isMeasuring) note.stopDrag(); });
+
 	note.on('click tap', (e) => {
 		e.cancelBubble = true;
-		const isMulti = e.evt.shiftKey || e.evt.ctrlKey;
+		if (e.evt.shiftKey) return; // Shift is reserved for measuring
+		const isMulti = e.evt.ctrlKey || e.evt.metaKey;
 
 		if (!isMulti) {
 			deselectAll();

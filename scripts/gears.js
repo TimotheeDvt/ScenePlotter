@@ -163,8 +163,11 @@ function addEventListenersGroup(group) {
 
 	group.on('click tap', (e) => {
 		e.cancelBubble = true;
-		selectGear(group, e.evt.shiftKey || e.evt.ctrlKey);
+		if (e.evt.shiftKey) return; // Shift is reserved for measuring
+		selectGear(group, e.evt.ctrlKey || e.evt.metaKey);
 	});
+
+	group.on('dragstart', () => { if (isMeasuring) group.stopDrag(); });
 
 	group.on('dragmove', () => {
 		group.position({
@@ -195,6 +198,7 @@ function addEventListenersAnchor(c, img, group) {
 
 	c.on('dragstart', (e) => {
 		e.cancelBubble = true;
+		if (isMeasuring) { c.stopDrag(); return; }
 		const w = img.width();
 		const h = img.height();
 		const local_snap = SNAP_SIZE / 2;

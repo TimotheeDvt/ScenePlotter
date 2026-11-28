@@ -1,8 +1,13 @@
+let gearIdCounter = 0;
+function genGearId() {
+	return 'g' + Date.now() + '_' + (gearIdCounter++);
+}
+
 function addEquipment(src, x = 100, y = 100, id = null, labelText = "", connections = {}, anchorData = null, width = null, height = null, rotation = 0, path = null, assetName = "") {
 	const nativeImg = new Image();
 	nativeImg.onload = () => {
 		const group = new Konva.Group({
-			x: x, y: y, draggable: true, name: 'gear', id: id || 'g' + Date.now(), rotation: rotation
+			x: x, y: y, draggable: true, name: 'gear', id: id || genGearId(), rotation: rotation
 		});
 
 		group.connections = connections;

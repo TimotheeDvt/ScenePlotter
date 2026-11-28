@@ -21,7 +21,7 @@ tr.on('transformend', () => { updateAllCables(); saveHistory(); });
 
 tr.on('dragmove', (e) => {
 	selectedGears.forEach(g => {
-		const cableObj = cables.find(c => c.fromId.includes(g.id()) || c.toId.includes(g.id()));
+		const cableObj = cables.find(c => c.fromId.startsWith(g.id() + '-') || c.toId.startsWith(g.id() + '-'));
 
 		if (cableObj && cableObj.handles.length > 0) {
 			cableObj.handles.forEach(h => {

@@ -68,9 +68,9 @@ stage.on('wheel', (e) => {
 	const oldScale = stage.scaleX();
 	const pointer = stage.getPointerPosition();
 	const mousePointTo = { x: (pointer.x - stage.x()) / oldScale, y: (pointer.y - stage.y()) / oldScale };
-	const newScale = e.evt.deltaY < 0 ? oldScale * 1.1 : oldScale / 1.1;
+	const newScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, e.evt.deltaY < 0 ? oldScale * 1.1 : oldScale / 1.1));
 
-	if (newScale > 0 && newScale < Infinity) {
+	if (newScale !== oldScale) {
 		stage.scale({ x: newScale, y: newScale });
 		const newPos = { x: pointer.x - mousePointTo.x * newScale, y: pointer.y - mousePointTo.y * newScale };
 		stage.position(newPos);

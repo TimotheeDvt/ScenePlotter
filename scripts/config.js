@@ -31,6 +31,9 @@ function formatLength(lengthCm) {
 // Constants
 let PX_PER_CM = 15;
 let ANCHOR_HIT_RADIUS = 40;
+// Stage scale limits for wheel zoom (1 = 15 screen px per cm)
+const MIN_ZOOM = 0.005;
+const MAX_ZOOM = 3;
 let SNAP_SIZE = 10 * PX_PER_CM;
 let GRID_CELL_SIZE = 20 * PX_PER_CM;
 let gridWidth = 600 * PX_PER_CM;

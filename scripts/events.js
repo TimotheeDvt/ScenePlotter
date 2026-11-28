@@ -332,8 +332,8 @@ window.addEventListener('keydown', (e) => {
 		updateSelectionUI();
 		mainLayer.batchDraw();
 	}
-	if (mod && key === 'z') { e.preventDefault(); return; if (historyStep > 0) applyHistory(--historyStep); }
-	if (mod && key === 'y') { return; if (historyStep < history.length - 1) applyHistory(++historyStep); }
+	if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+	if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
 stage.on('click tap', (e) => { if (e.target === stage) deselectAll(); });

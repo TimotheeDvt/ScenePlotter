@@ -22,11 +22,12 @@ function drawGrid() {
 	gridLayer.draw();
 }
 
-function updateCanvasSize() {
+function updateCanvasSize(recenter = true) {
 	gridWidth = document.getElementById('canvas-width-cm').value * PX_PER_CM;
 	gridHeight = document.getElementById('canvas-height-cm').value * PX_PER_CM;
 	stage.width(container.offsetWidth); stage.height(container.offsetHeight);
-	drawGrid(); updateAllCables(); centerStage();
+	drawGrid(); updateAllCables();
+	if (recenter !== false) centerStage();
 }
 
 function centerStage() {
@@ -244,12 +245,13 @@ function pasteGears() {
 		y: (stage.height() / 2 - stage.y()) / stage.scaleY()
 	};
 
-	clipboard.forEach(c => {
+	// One undo step for the whole paste
+	withHistoryBatch(() => Promise.all(clipboard.map(c => {
 		if (c.type === 'note') {
 			addNewNote(c.text, pos.x, pos.y, c.color, c.fontSize);
-			return;
+			return null;
 		}
-		addEquipment(
+		return addEquipment(
 			c.src,
 			pos.x,
 			pos.y,
@@ -263,7 +265,7 @@ function pasteGears() {
 			c.path,
 			c.assetName
 		);
-	});
+	})));
 }
 
 function cutGears() { copyGears(); executeDelete(); }
@@ -295,7 +297,6 @@ document.getElementById('prop-label').oninput = (e) => {
 		if (selectedGears[0].getLayer()) {
 			selectedGears[0].getLayer().batchDraw();
 		}
-		saveHistory();
 	}
 };
 document.getElementById('prop-size-cm').oninput = (e) => {
@@ -308,7 +309,6 @@ document.getElementById('prop-size-cm').oninput = (e) => {
 		img.width(val); img.height(val * ratio);
 		text.width(val); text.y(val * ratio + 50);
 		updateIO();
-		saveHistory();
 	}
 };
 // document.getElementById('cable-label').oninput = (e) => {
@@ -326,6 +326,8 @@ document.getElementById('cable-color-picker').oninput = (e) => {
 	const family = startAnchor.family;
 
 	CABLE_FAMILIES[family].color = newColor;
+	const sidebarInput = document.getElementById('cable-color-' + family);
+	if (sidebarInput) sidebarInput.value = newColor;
 
 	cables.forEach(c => {
 		const anc = stage.findOne('#' + c.fromId);
@@ -345,7 +347,6 @@ document.getElementById('cable-color-picker').oninput = (e) => {
 	if (targetGroup) {
 		mainLayer.batchDraw();
 	}
-	saveHistory();
 };
 
 document.getElementById('note-text-input').oninput = (e) => {
@@ -355,7 +356,6 @@ document.getElementById('note-text-input').oninput = (e) => {
 		if (note.getLayer()) {
 			note.getLayer().batchDraw();
 		}
-		saveHistory();
 	}
 };
 
@@ -366,7 +366,6 @@ document.getElementById('note-color-picker').oninput = (e) => {
 		if (note.getLayer()) {
 			note.getLayer().batchDraw();
 		}
-		saveHistory();
 	}
 };
 
@@ -377,7 +376,6 @@ document.getElementById('note-size-input').oninput = (e) => {
 		if (note.getLayer()) {
 			note.getLayer().batchDraw();
 		}
-		saveHistory();
 	}
 };
 
@@ -435,9 +433,16 @@ function changeCableColor(family) {
 		}
 	});
 	mainLayer.batchDraw();
-
-	saveHistory();
 }
+
+// Inputs update the scene live; one undo step is recorded when the edit is committed
+['prop-label', 'prop-size-cm', 'cable-color-picker', 'note-text-input', 'note-color-picker', 'note-size-input',
+	'canvas-bg-color', 'canvas-width-cm', 'canvas-height-cm',
+	...Object.keys(CABLE_FAMILIES).map(f => 'cable-color-' + f)
+].forEach(id => {
+	const el = document.getElementById(id);
+	if (el) el.addEventListener('change', () => saveHistory());
+});
 
 // --- LIBRARY ---
 function initCategoryGroups() {
@@ -544,7 +549,7 @@ function getOrthoPoints(points, inverse = true) {
 	return ortho;
 }
 
-function toggleGrid(visible) { showGrid = visible; drawGrid(); }
+function toggleGrid(visible) { showGrid = visible; drawGrid(); saveHistory(); }
 
 function showHelp() {
 	const help = document.getElementById('help-modal');
@@ -585,11 +590,12 @@ function setAllCategories(collapse) {
 	});
 }
 
-function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff", fontSize = 160) {
+function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff", fontSize = 160, select = true, rotation = 0) {
 	const note = new Konva.Text({
 		text: text,
 		x: x,
 		y: y,
+		rotation: rotation,
 		fontSize: fontSize,
 		fontFamily: 'Segoe UI',
 		fill: color,
@@ -609,6 +615,7 @@ function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff",
 	});
 
 	note.on('dragstart', () => { if (isMeasuring) note.stopDrag(); });
+	note.on('dragend', () => saveHistory());
 
 	note.on('click tap', (e) => {
 		e.cancelBubble = true;
@@ -633,8 +640,10 @@ function addNewNote(text = "Nouvelle note", x = 100, y = 100, color = "#ffffff",
 		targetGroup.add(note);
 		mainLayer.batchDraw();
 	}
-	selectedGears = [note];
-	updateSelectionUI();
+	if (select) {
+		selectedGears = [note];
+		updateSelectionUI();
+	}
 	saveHistory();
 }
 
@@ -733,6 +742,7 @@ function updateHistoryUI() {
 			if (lastUsedPicker) {
 				lastUsedPicker.value = color;
 				lastUsedPicker.dispatchEvent(new Event('input'));
+				lastUsedPicker.dispatchEvent(new Event('change'));
 			}
 		};
 		container.appendChild(swatch);

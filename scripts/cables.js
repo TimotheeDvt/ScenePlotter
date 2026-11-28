@@ -60,6 +60,8 @@ function createCable(startAnchor, endAnchor, midPoints = [], labelTxt = "", orth
 	line.on('dblclick', () => {
 		const p = stage.getRelativePointerPosition();
 		addHandleToCable(cableObj, handlesGroup, p.x, p.y, redraw);
+		redraw();
+		saveHistory();
 	});
 
 	line.on('click', (e) => { e.cancelBubble = true; selectCable(cableObj); redraw(); });
@@ -88,6 +90,8 @@ function addHandleToCable(cableObj, group, x, y, redraw, isInit = false) {
 		redraw();
 	});
 
+	h.on('dragend', () => saveHistory());
+
 	h.on('contextmenu', (e) => {
 		e.evt.preventDefault(); h.destroy();
 		cableObj.handles = cableObj.handles.filter(handle => handle !== h);
@@ -104,6 +108,7 @@ function addHandleToCable(cableObj, group, x, y, redraw, isInit = false) {
 			}
 		}
 		redraw();
+		saveHistory();
 	});
 
 	if (!isInit) {

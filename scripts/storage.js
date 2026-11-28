@@ -1,39 +1,53 @@
-function saveStage() {
-	const allGear = [];
-	const allNotes = [];
+// --- SERIALIZATION ---
+function getStageSettings() {
+	return {
+		widthCm: gridWidth / PX_PER_CM,
+		heightCm: gridHeight / PX_PER_CM,
+		gridCellCm: GRID_CELL_SIZE / PX_PER_CM,
+		backgroundColor: canvasBackgroundColor,
+		showGrid,
+		cableColors: Object.fromEntries(Object.entries(CABLE_FAMILIES).map(([k, f]) => [k, f.color]))
+	};
+}
+
+function serializeScene() {
+	const gear = [];
+	const notes = [];
 
 	Object.values(categoryGroups).forEach(group => {
-		const gears = group.getChildren().filter(c => c.hasName('gear')).map(g => ({
-			id: g.id(),
-			x: g.x(),
-			y: g.y(),
-			label: g.findOne('Text').text(),
-			path: g.path,
-			// Library images are rebuilt from base64Imgs on load; only embed unknown images
-			src: (g.path && base64Imgs[g.path]) ? undefined : g.findOne('.icon').image().src,
-			anchors: g.find('.anchor').map(a => ({ x: a.x(), y: a.y(), color: a.fill(), id: a.id(), family: a.family, iotype: a.iotype, i: a.i })),
-			width: g.findOne('.icon').width(),
-			height: g.findOne('.icon').height(),
-			connections: g.connections,
-			rotation: g.rotation(),
-			name: g.assetName
-		}));
-
-		const notes = group.getChildren().filter(c => c.hasName('free-text')).map(n => ({
-			x: n.x(),
-			y: n.y(),
-			text: n.text(),
-			fontSize: n.fontSize(),
-			color: n.fill()
-		}));
-
-		allGear.push(...gears);
-		allNotes.push(...notes);
+		group.getChildren().forEach(node => {
+			if (node.hasName('gear')) {
+				const icon = node.findOne('.icon');
+				gear.push({
+					id: node.id(),
+					x: node.x(),
+					y: node.y(),
+					label: node.findOne('Text').text(),
+					path: node.path,
+					// Library images are rebuilt from base64Imgs on load; only embed unknown images
+					src: (node.path && base64Imgs[node.path]) ? undefined : icon.image().src,
+					anchors: node.find('.anchor').map(a => ({ x: a.x(), y: a.y(), color: a.fill(), id: a.id(), family: a.family, iotype: a.iotype, i: a.i })),
+					width: icon.width(),
+					height: icon.height(),
+					connections: node.connections,
+					rotation: node.rotation(),
+					name: node.assetName
+				});
+			} else if (node.hasName('free-text')) {
+				notes.push({
+					x: node.x(),
+					y: node.y(),
+					text: node.text(),
+					fontSize: node.fontSize(),
+					color: node.fill(),
+					rotation: node.rotation()
+				});
+			}
+		});
 	});
 
-	const data = {
-		name: document.getElementById('projName').value,
-		gear: allGear,
+	return {
+		gear,
 		cables: cables.map(c => ({
 			fromId: c.fromId,
 			toId: c.toId,
@@ -42,22 +56,10 @@ function saveStage() {
 			midPoints: c.handles.map(h => ({ x: h.x(), y: h.y() })),
 			orthoInverse: c.orthoInverse
 		})),
-		notes: allNotes,
+		notes,
 		isOrtho,
-		settings: {
-			widthCm: gridWidth / PX_PER_CM,
-			heightCm: gridHeight / PX_PER_CM,
-			gridCellCm: GRID_CELL_SIZE / PX_PER_CM,
-			backgroundColor: canvasBackgroundColor,
-			showGrid,
-			cableColors: Object.fromEntries(Object.entries(CABLE_FAMILIES).map(([k, f]) => [k, f.color]))
-		}
+		settings: getStageSettings()
 	};
-
-	const link = document.createElement('a');
-	link.download = `${data.name}.stage`;
-	link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-	link.click();
 }
 
 function resolveGearSrc(g) {
@@ -65,7 +67,7 @@ function resolveGearSrc(g) {
 	return (path && base64Imgs[path]) || g.src;
 }
 
-function applyStageSettings(settings) {
+function applyStageSettings(settings, recenter = true) {
 	if (!settings) return;
 	if (settings.cableColors) {
 		Object.entries(settings.cableColors).forEach(([family, color]) => {
@@ -89,7 +91,48 @@ function applyStageSettings(settings) {
 	}
 	if (settings.widthCm) document.getElementById('canvas-width-cm').value = settings.widthCm;
 	if (settings.heightCm) document.getElementById('canvas-height-cm').value = settings.heightCm;
-	updateCanvasSize();
+	updateCanvasSize(recenter);
+}
+
+// Replace the whole scene with a serialized state. Resolves once gears and cables exist.
+function restoreScene(state, recenter = false) {
+	isApplyingHistory = true;
+	deselectAll();
+	endHandleDrag();
+
+	Object.values(categoryGroups).forEach(group => group.destroyChildren());
+	cables.forEach(c => {
+		c.line.destroy();
+		c.handlesGroup.destroy();
+		if (c.label) c.label.destroy();
+	});
+	cables = [];
+
+	applyStageSettings(state.settings, recenter);
+	isOrtho = state.isOrtho !== false;
+	document.getElementById('orthoToggle').checked = isOrtho;
+
+	(state.notes || []).forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize, false, n.rotation || 0));
+
+	const gearsLoaded = Promise.all((state.gear || []).map(g => addEquipment(resolveGearSrc(g), g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name)));
+
+	return gearsLoaded.then(() => {
+		(state.cables || []).forEach(c => {
+			const sn = stage.findOne('#' + c.fromId);
+			const en = stage.findOne('#' + c.toId);
+			if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
+		});
+	}).finally(() => {
+		isApplyingHistory = false;
+		updateAllCables();
+		mainLayer.draw();
+	});
+}
+
+// --- FILES ---
+function saveStage() {
+	const data = { name: document.getElementById('projName').value, ...serializeScene() };
+	downloadBlob(new Blob([JSON.stringify(data)], { type: "application/json" }), `${data.name}.stage`);
 }
 
 function loadStage(event) {
@@ -109,124 +152,66 @@ function loadStage(event) {
 			return;
 		}
 		document.getElementById('projName').value = data.name || genName();
-		applyStageSettings(data.settings);
-
-		Object.values(categoryGroups).forEach(group => {
-			group.getChildren().filter(c => c.hasName('gear') || c.hasName('free-text')).forEach(child => child.destroy());
-		});
-
-		cables.forEach(c => {
-			c.line.destroy();
-			c.handlesGroup.destroy();
-			if (c.label) c.label.destroy();
-		});
-		cables = [];
-		isOrtho = data.isOrtho !== false;
-		document.getElementById('orthoToggle').checked = isOrtho;
-		if (data.notes) {
-			data.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
-		}
-		Promise.all(data.gear.map(g => addEquipment(resolveGearSrc(g), g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name))).then(() => {
-			(data.cables || []).forEach(c => {
-				const sn = stage.findOne('#' + c.fromId);
-				const en = stage.findOne('#' + c.toId);
-				if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
-			});
-			mainLayer.batchDraw();
-		});
-		selectedCable = null;
-		selectedGears = [];
-		updateSelectionUI();
+		restoreScene(data, true).then(resetHistory);
 	};
 	reader.readAsText(file);
 }
 
+function downloadBlob(blob, filename) {
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.download = filename;
+	link.href = url;
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// --- UNDO / REDO ---
+const HISTORY_LIMIT = 50;
+
+function resetHistory() {
+	historyStack = [JSON.stringify(serializeScene())];
+	historyStep = 0;
+}
+
 function saveHistory() {
-	if (isApplyingHistory) return;
-	history = history.slice(0, historyStep + 1);
+	if (isApplyingHistory || historyBatchDepth > 0) return;
+	const snapshot = JSON.stringify(serializeScene());
+	// Several events can fire for one user action: only keep real changes
+	if (snapshot === historyStack[historyStep]) return;
 
-	const allGear = [];
-	const allNotes = [];
-
-	Object.values(categoryGroups).forEach(group => {
-		const gearsInGroup = group.getChildren().filter(c => c.hasName('gear')).map(g => ({
-			id: g.id(),
-			x: g.x(),
-			y: g.y(),
-			label: g.findOne('Text').text(),
-			path: g.path,
-			src: (g.path && base64Imgs[g.path]) ? undefined : g.findOne('.icon').image().src,
-			anchors: g.find('.anchor').map(a => ({ x: a.x(), y: a.y(), color: a.fill(), id: a.id(), family: a.family, iotype: a.iotype, i: a.i })),
-			width: g.findOne('.icon').width(),
-			height: g.findOne('.icon').height(),
-			connections: g.connections,
-			rotation: g.rotation(),
-			name: g.assetName
-		}));
-
-		const notesInGroup = group.getChildren().filter(c => c.hasName('free-text')).map(n => ({
-			x: n.x(),
-			y: n.y(),
-			text: n.text(),
-			fontSize: n.fontSize(),
-			color: n.fill()
-		}));
-
-		allGear.push(...gearsInGroup);
-		allNotes.push(...notesInGroup);
-	});
-
-	const state = {
-		gear: allGear,
-		cables: cables.map(c => ({
-			fromId: c.fromId,
-			toId: c.toId,
-			color: c.line.stroke(),
-			label: c.label ? c.label.text() : "",
-			midPoints: c.handles.map(h => ({ x: h.x(), y: h.y() })),
-			orthoInverse: c.orthoInverse
-		})),
-		notes: allNotes,
-		isOrtho
-	};
-
-	history.push(JSON.stringify(state));
+	historyStack = historyStack.slice(0, historyStep + 1);
+	historyStack.push(snapshot);
 	historyStep++;
-	if (history.length > 50) {
-		history.shift();
+	if (historyStack.length > HISTORY_LIMIT) {
+		historyStack.shift();
 		historyStep--;
 	}
 }
 
+// Group several changes (e.g. a multi-item paste) into one undo step
+function withHistoryBatch(work) {
+	historyBatchDepth++;
+	return Promise.resolve().then(work).finally(() => {
+		historyBatchDepth--;
+		saveHistory();
+	});
+}
+
 function applyHistory(step) {
-	isApplyingHistory = true;
-	const state = JSON.parse(history[step]);
+	return restoreScene(JSON.parse(historyStack[step]), false);
+}
 
-	Object.values(categoryGroups).forEach(group => {
-		group.destroyChildren();
-	});
+function undo() {
+	if (isApplyingHistory || historyStep <= 0) return;
+	historyStep--;
+	applyHistory(historyStep);
+}
 
-	cables.forEach(c => {
-		c.line.destroy();
-		c.handlesGroup.destroy();
-		if (c.label) c.label.destroy();
-	});
-	cables = [];
-	const gearsLoaded = Promise.all(state.gear.map(g => addEquipment(resolveGearSrc(g), g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name)));
-	if (state.notes) {
-		state.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
-	}
-	gearsLoaded.then(() => {
-		state.cables.forEach(c => {
-			const sn = stage.findOne('#' + c.fromId);
-			const en = stage.findOne('#' + c.toId);
-			if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
-		});
-		isApplyingHistory = false;
-		mainLayer.draw();
-	});
-	isOrtho = state.isOrtho;
-	document.getElementById('orthoToggle').checked = isOrtho;
+function redo() {
+	if (isApplyingHistory || historyStep >= historyStack.length - 1) return;
+	historyStep++;
+	applyHistory(historyStep);
 }
 
 function exportScene(format) {
@@ -355,3 +340,6 @@ function exportGearList() {
 	link.click();
 	URL.revokeObjectURL(url);
 }
+
+// Initial undo state, once every script is loaded
+resetHistory();

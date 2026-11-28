@@ -8,7 +8,9 @@ function saveStage() {
 			x: g.x(),
 			y: g.y(),
 			label: g.findOne('Text').text(),
-			src: g.findOne('.icon').image().src.split("/assets/")[1] || g.findOne('.icon').image().src,
+			path: g.path,
+			// Library images are rebuilt from base64Imgs on load; only embed unknown images
+			src: (g.path && base64Imgs[g.path]) ? undefined : g.findOne('.icon').image().src,
 			anchors: g.find('.anchor').map(a => ({ x: a.x(), y: a.y(), color: a.fill(), id: a.id(), family: a.family, iotype: a.iotype, i: a.i })),
 			width: g.findOne('.icon').width(),
 			height: g.findOne('.icon').height(),
@@ -41,7 +43,15 @@ function saveStage() {
 			orthoInverse: c.orthoInverse
 		})),
 		notes: allNotes,
-		isOrtho
+		isOrtho,
+		settings: {
+			widthCm: gridWidth / PX_PER_CM,
+			heightCm: gridHeight / PX_PER_CM,
+			gridCellCm: GRID_CELL_SIZE / PX_PER_CM,
+			backgroundColor: canvasBackgroundColor,
+			showGrid,
+			cableColors: Object.fromEntries(Object.entries(CABLE_FAMILIES).map(([k, f]) => [k, f.color]))
+		}
 	};
 
 	const link = document.createElement('a');
@@ -50,11 +60,56 @@ function saveStage() {
 	link.click();
 }
 
+function resolveGearSrc(g) {
+	const path = g.path || SVG_LIBRARY.find(item => item.name === g.name)?.path;
+	return (path && base64Imgs[path]) || g.src;
+}
+
+function applyStageSettings(settings) {
+	if (!settings) return;
+	if (settings.cableColors) {
+		Object.entries(settings.cableColors).forEach(([family, color]) => {
+			if (!CABLE_FAMILIES[family]) return;
+			CABLE_FAMILIES[family].color = color;
+			const input = document.getElementById('cable-color-' + family);
+			if (input) input.value = color;
+		});
+	}
+	if (settings.backgroundColor) {
+		canvasBackgroundColor = settings.backgroundColor;
+		document.getElementById('canvas-bg-color').value = settings.backgroundColor;
+	}
+	if (typeof settings.showGrid === 'boolean') {
+		showGrid = settings.showGrid;
+		document.getElementById('gridToggle').checked = showGrid;
+	}
+	if (settings.gridCellCm) {
+		GRID_CELL_SIZE = settings.gridCellCm * PX_PER_CM;
+		document.getElementById('prop-grid-size').value = settings.gridCellCm;
+	}
+	if (settings.widthCm) document.getElementById('canvas-width-cm').value = settings.widthCm;
+	if (settings.heightCm) document.getElementById('canvas-height-cm').value = settings.heightCm;
+	updateCanvasSize();
+}
+
 function loadStage(event) {
+	const file = event.target.files[0];
+	// Reset so selecting the same file again still triggers onchange
+	event.target.value = '';
+	if (!file) return;
+
 	const reader = new FileReader();
 	reader.onload = (e) => {
-		const data = JSON.parse(e.target.result);
-		document.getElementById('projName').value = data.name;
+		let data;
+		try {
+			data = JSON.parse(e.target.result);
+			if (!Array.isArray(data.gear)) throw new Error('missing gear list');
+		} catch (err) {
+			alert('Invalid .stage file: ' + err.message);
+			return;
+		}
+		document.getElementById('projName').value = data.name || genName();
+		applyStageSettings(data.settings);
 
 		Object.values(categoryGroups).forEach(group => {
 			group.getChildren().filter(c => c.hasName('gear') || c.hasName('free-text')).forEach(child => child.destroy());
@@ -66,13 +121,13 @@ function loadStage(event) {
 			if (c.label) c.label.destroy();
 		});
 		cables = [];
-		isOrtho = data.isOrtho;
+		isOrtho = data.isOrtho !== false;
 		document.getElementById('orthoToggle').checked = isOrtho;
 		if (data.notes) {
 			data.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
 		}
-		Promise.all(data.gear.map(g => addEquipment("" + g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name))).then(() => {
-			data.cables.forEach(c => {
+		Promise.all(data.gear.map(g => addEquipment(resolveGearSrc(g), g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name))).then(() => {
+			(data.cables || []).forEach(c => {
 				const sn = stage.findOne('#' + c.fromId);
 				const en = stage.findOne('#' + c.toId);
 				if (sn && en) createCable(sn, en, c.midPoints, c.label, c.orthoInverse);
@@ -83,7 +138,7 @@ function loadStage(event) {
 		selectedGears = [];
 		updateSelectionUI();
 	};
-	reader.readAsText(event.target.files[0]);
+	reader.readAsText(file);
 }
 
 function saveHistory() {
@@ -99,7 +154,8 @@ function saveHistory() {
 			x: g.x(),
 			y: g.y(),
 			label: g.findOne('Text').text(),
-			src: g.findOne('.icon').image().src,
+			path: g.path,
+			src: (g.path && base64Imgs[g.path]) ? undefined : g.findOne('.icon').image().src,
 			anchors: g.find('.anchor').map(a => ({ x: a.x(), y: a.y(), color: a.fill(), id: a.id(), family: a.family, iotype: a.iotype, i: a.i })),
 			width: g.findOne('.icon').width(),
 			height: g.findOne('.icon').height(),
@@ -156,7 +212,7 @@ function applyHistory(step) {
 		if (c.label) c.label.destroy();
 	});
 	cables = [];
-	const gearsLoaded = Promise.all(state.gear.map(g => addEquipment(g.src, g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name)));
+	const gearsLoaded = Promise.all(state.gear.map(g => addEquipment(resolveGearSrc(g), g.x, g.y, g.id, g.label, g.connections || {}, g.anchors, g.width, g.height, g.rotation, g.path, g.name)));
 	if (state.notes) {
 		state.notes.forEach(n => addNewNote(n.text, n.x, n.y, n.color, n.fontSize));
 	}

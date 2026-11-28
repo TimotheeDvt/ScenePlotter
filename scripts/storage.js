@@ -214,53 +214,58 @@ function redo() {
 	applyHistory(historyStep);
 }
 
-function exportScene(format) {
-	alert("Ca marche pas encore très bien donc prend un screenshot en attendant :)");
-	return;
-	const items = mainLayer.getChildren(node => {
-		return node.visible() && (node.hasName('gear') || node.hasName('free-text'));
-	});
+// Largest side of the exported PNG, to stay within browser canvas limits
+const EXPORT_MAX_PX = 8000;
+const EXPORT_MARGIN = 50;
 
-	let contentBox;
-	if (items.length > 0) {
-		contentBox = items[0].getClientRect();
-		items.forEach(item => {
-			const itemRect = item.getClientRect();
-			contentBox = {
-				x: Math.min(contentBox.x, itemRect.x),
-				y: Math.min(contentBox.y, itemRect.y),
-				width: Math.max(contentBox.x + contentBox.width, itemRect.x + itemRect.width) - Math.min(contentBox.x, itemRect.x),
-				height: Math.max(contentBox.y + contentBox.height, itemRect.y + itemRect.height) - Math.min(contentBox.y, itemRect.y)
-			};
+function exportScene() {
+	deselectAll();
+
+	const oldScale = stage.scale();
+	const oldPos = stage.position();
+	const tempWasVisible = tempLayer.visible();
+
+	// Render at 1:1 so the export does not depend on the current zoom/pan
+	stage.scale({ x: 1, y: 1 });
+	stage.position({ x: 0, y: 0 });
+	tempLayer.visible(false);
+
+	// Stage area, extended to any content placed outside of it
+	let x0 = 0, y0 = 0, x1 = gridWidth, y1 = gridHeight;
+	const content = mainLayer.getClientRect({ relativeTo: stage });
+	if (content.width > 0 && content.height > 0) {
+		x0 = Math.min(x0, content.x);
+		y0 = Math.min(y0, content.y);
+		x1 = Math.max(x1, content.x + content.width);
+		y1 = Math.max(y1, content.y + content.height);
+	}
+	x0 -= EXPORT_MARGIN; y0 -= EXPORT_MARGIN; x1 += EXPORT_MARGIN; y1 += EXPORT_MARGIN;
+	const width = x1 - x0;
+	const height = y1 - y0;
+
+	// Opaque background behind everything, including content outside the stage
+	const background = new Konva.Rect({ x: x0, y: y0, width, height, fill: canvasBackgroundColor, listening: false });
+	gridLayer.add(background);
+	background.moveToBottom();
+
+	let canvas;
+	try {
+		canvas = stage.toCanvas({
+			x: x0, y: y0, width, height,
+			pixelRatio: Math.min(1, EXPORT_MAX_PX / Math.max(width, height))
 		});
-	} else {
-		contentBox = { x: 0, y: 0, width: gridWidth / PX_PER_CM, height: gridHeight / PX_PER_CM };
+	} finally {
+		background.destroy();
+		tempLayer.visible(tempWasVisible);
+		stage.scale(oldScale);
+		stage.position(oldPos);
+		stage.batchDraw();
 	}
 
-	const exportX = Math.min(0, contentBox.x);
-	const exportY = Math.min(0, contentBox.y);
-	const exportWidth = Math.max(gridWidth, contentBox.x + contentBox.width) - exportX;
-	const exportHeight = Math.max(gridHeight, contentBox.y + contentBox.height) - exportY;
-
-	const dataURL = stage.toDataURL({
-		x: exportX - 10,
-		y: exportY - 10,
-		width: exportWidth + 20,
-		height: exportHeight + 20,
-		pixelRatio: 2
-	});
-
-	if (format === 'png') {
-		const link = document.createElement('a');
-		link.download = document.getElementById('projName').value + '.png';
-		link.href = dataURL;
-		link.click();
-	} else {
-		const { jsPDF } = window.jspdf;
-		const pdf = new jsPDF(box.width > box.height ? 'l' : 'p', 'px', [box.width, box.height]);
-		pdf.addImage(dataURL, 'PNG', 0, 0, box.width, box.height);
-		pdf.save(document.getElementById('projName').value + '.pdf');
-	}
+	canvas.toBlob(blob => {
+		if (!blob) { alert('PNG export failed'); return; }
+		downloadBlob(blob, document.getElementById('projName').value + '.png');
+	}, 'image/png');
 }
 
 function exportGearList() {

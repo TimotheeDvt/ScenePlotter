@@ -6,7 +6,6 @@
     <title>ProStage Plotter -- Timothée D.</title>
     <script src="https://unpkg.com/konva@10/konva.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="assetsList.js"></script>
     <script src="base64Img.js"></script>
     <link rel="stylesheet" href="style.css">
@@ -119,7 +118,7 @@
             <div class="button-row" style="margin-top:10px;">
                 <button style="background:#555; position: relative;" onclick="centerStage()" class="tooltip">
                     <span class="tooltiptextL">Ctrl+E</span>Center stage</button>
-                <button style="background:#27ae60" onclick="exportScene('png')">Export to PNG</button>
+                <button style="background:#27ae60" onclick="exportScene()">Export to PNG</button>
                 <button style="background:#8e44ad" onclick="exportGearList()">Export Gear List (.txt)</button>
             </div>
         </div>

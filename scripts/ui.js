@@ -591,6 +591,17 @@ function getOrthoPoints(points, inverse = true) {
 	return ortho;
 }
 
+// Short non-blocking message at the bottom of the canvas
+let toastTimer = null;
+function showToast(message) {
+	const toast = document.getElementById('toast');
+	if (!toast) return;
+	toast.textContent = message;
+	toast.classList.add('visible');
+	clearTimeout(toastTimer);
+	toastTimer = setTimeout(() => toast.classList.remove('visible'), 2500);
+}
+
 function toggleGrid(visible) { showGrid = visible; drawGrid(); saveHistory(); }
 
 function showHelp() {

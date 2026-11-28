@@ -267,7 +267,10 @@ window.addEventListener('mouseup', (e) => {
 			const p = a.getAbsolutePosition(stage);
 			return Math.sqrt((pos.x - p.x) ** 2 + (pos.y - p.y) ** 2) < ANCHOR_HIT_RADIUS && a !== activeAnchor;
 		});
-		if (target) createCable(activeAnchor, target, []);
+		if (target) {
+			const refusal = createCable(activeAnchor, target, []);
+			if (refusal) showToast(refusal);
+		}
 		activeAnchor = null;
 		dragLine.visible(false);
 		dragLine.stroke('#FFFFFF');

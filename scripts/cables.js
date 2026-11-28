@@ -9,23 +9,28 @@ function updateAllCables() {
 	mainLayer.batchDraw();
 }
 
-function createCable(startAnchor, endAnchor, midPoints = [], labelTxt = "", orthoInverse = false) {
+// Why two anchors can't be connected, or null when they can
+function cableRefusalReason(startAnchor, endAnchor) {
+	const familyLabel = a => CABLE_FAMILIES[a.family]?.label || a.family;
 	if (startAnchor.getParent() === endAnchor.getParent()) {
-		return;
+		return "Can't connect a gear to itself";
 	}
-	const isStartOccupied = cables.some(c => c.fromId === startAnchor.id() || c.toId === startAnchor.id());
-	const isEndOccupied = cables.some(c => c.fromId === endAnchor.id() || c.toId === endAnchor.id());
-
-	if (isStartOccupied || isEndOccupied) {
-		return;
+	if (isAnchorOccupied(startAnchor.id()) || isAnchorOccupied(endAnchor.id())) {
+		return "This connector already has a cable";
 	}
-
 	if (startAnchor.family !== endAnchor.family) {
-		return;
+		return `Can't connect ${familyLabel(startAnchor)} to ${familyLabel(endAnchor)}`;
 	}
 	if (startAnchor.iotype === endAnchor.iotype && startAnchor.family !== 'aes') {
-		return;
+		return startAnchor.iotype === 'in' ? "Can't connect an input to an input" : "Can't connect an output to an output";
 	}
+	return null;
+}
+
+// Returns null on success, or the reason the cable was refused
+function createCable(startAnchor, endAnchor, midPoints = [], labelTxt = "", orthoInverse = false) {
+	const refusal = cableRefusalReason(startAnchor, endAnchor);
+	if (refusal) return refusal;
 
 	const family = startAnchor.family;
 	const color = CABLE_FAMILIES[family].color;
@@ -82,6 +87,7 @@ function createCable(startAnchor, endAnchor, midPoints = [], labelTxt = "", orth
 	cables.push(cableObj);
 	redraw();
 	saveHistory();
+	return null;
 }
 
 function addHandleToCable(cableObj, group, x, y, redraw, isInit = false) {

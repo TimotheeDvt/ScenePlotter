@@ -56,10 +56,6 @@ function createCable(startAnchor, endAnchor, midPoints = [], labelTxt = "", orth
 	const handlesGroup = new Konva.Group({ visible: false });
 	const cableObj = { line, fromId: startAnchor.id(), toId: endAnchor.id(), handles: [], isSelected: false, label: null, orthoInverse, family };
 
-	// if (labelTxt) {
-	// 	cableObj.label = new Konva.Text({ text: labelTxt, fontSize: 110, fill: 'white', fontStyle: 'italic' });
-	// 	targetCategoryGroup.add(cableObj.label);
-	// }
 
 	function redraw() { cableRedraw(cableObj, line, isOrtho); }
 
@@ -128,21 +124,9 @@ function addHandleToCable(cableObj, group, x, y, redraw, isInit = false) {
 }
 
 function cableRedraw(cableObj, line, isOrtho) {
-	let sn = stage.findOne('#' + cableObj.fromId);
-	let en = stage.findOne('#' + cableObj.toId);
-
-	if (!sn && idEquivalents[cableObj.fromId]) {
-		cableObj.fromId = idEquivalents[cableObj.fromId];
-		sn = stage.findOne('#' + cableObj.fromId);
-	} else if (!sn) {
-		return;
-	}
-	if (!en && idEquivalents[cableObj.toId]) {
-		cableObj.toId = idEquivalents[cableObj.toId];
-		en = stage.findOne('#' + cableObj.toId);
-	} else if (!en) {
-		return;
-	}
+	const sn = stage.findOne('#' + cableObj.fromId);
+	const en = stage.findOne('#' + cableObj.toId);
+	if (!sn || !en) return;
 
 	const startPos = sn.getAbsolutePosition(stage);
 	const endPos = en.getAbsolutePosition(stage);
@@ -155,9 +139,6 @@ function cableRedraw(cableObj, line, isOrtho) {
 	line.strokeLinearGradientColorStops([0, sn.fill(), 1, en.fill()]);
 	line.points(isOrtho ? getOrthoPoints(pts, cableObj.orthoInverse) : pts);
 
-	// if (cableObj.label) {
-	// 	cableObj.label.position({ x: (startPos.x + endPos.x) / 2, y: (startPos.y + endPos.y) / 2 - 15 });
-	// }
 
 	// Dashed line when no stock cable is long enough
 	const lengthCm = parseFloat(calculateCableLength(cableObj));
@@ -206,7 +187,6 @@ function toggleAllCablesVisibility() {
 	allCablesVisible = !allCablesVisible;
 	cables.forEach(c => {
 		if (c.line) c.line.visible(allCablesVisible);
-		// if (c.label) c.label.visible(allCablesVisible);
 		if (!allCablesVisible && c.handlesGroup) {
 			c.handlesGroup.visible(false);
 		}

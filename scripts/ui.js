@@ -353,14 +353,6 @@ document.getElementById('prop-size-cm').oninput = (e) => {
 		updateIO();
 	}
 };
-// document.getElementById('cable-label').oninput = (e) => {
-// 	if (!selectedCable) return;
-// 	if (!selectedCable.label) {
-// 		selectedCable.label = new Konva.Text({ fontSize: 11, fill: 'white', fontStyle: 'italic' });
-// 		mainLayer.add(selectedCable.label);
-// 	}
-// 	selectedCable.label.text(e.target.value); selectedCable.redraw();
-// };
 document.getElementById('cable-color-picker').oninput = (e) => {
 	if (!selectedCable) return;
 	const newColor = e.target.value;
@@ -384,11 +376,7 @@ document.getElementById('cable-color-picker').oninput = (e) => {
 		}
 	});
 
-	mainLayer.draw();
-	const targetGroup = categoryGroups[startAnchor.getLayer().name()];
-	if (targetGroup) {
-		mainLayer.batchDraw();
-	}
+	mainLayer.batchDraw();
 };
 
 document.getElementById('note-text-input').oninput = (e) => {
@@ -420,18 +408,6 @@ document.getElementById('note-size-input').oninput = (e) => {
 		}
 	}
 };
-
-// document.getElementById('prop-px-cm').onchange = (e) => {
-// 	PX_PER_CM = parseFloat(e.target.value);
-// 	updateCanvasSize();
-// 	saveHistory();
-// };
-
-// document.getElementById('prop-snap-size').onchange = (e) => {
-// 	SNAP_SIZE = parseInt(e.target.value);
-// 	drawGrid();
-// 	saveHistory();
-// };
 
 document.getElementById('prop-grid-size').onchange = (e) => {
 	GRID_CELL_SIZE = parseInt(e.target.value) * PX_PER_CM;

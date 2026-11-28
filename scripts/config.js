@@ -17,7 +17,6 @@ let measurementLine = null;
 let measurementText = null;
 let isMeasuring = false;
 let allCablesVisible = true;
-let idEquivalents = {};
 
 // "3 m 20 cm" style label for a length in centimeters
 function formatLength(lengthCm) {
@@ -94,14 +93,14 @@ measurementText = new Konva.Text({
 	listening: false
 });
 
-measurementStartCircle = new Konva.Circle({
+const measurementStartCircle = new Konva.Circle({
 	radius: 30,
 	fill: '#2ecc71',
 	visible: false,
 	listening: false
 });
 
-measurementEndCircle = new Konva.Circle({
+const measurementEndCircle = new Konva.Circle({
 	radius: 30,
 	fill: '#2ecc71',
 	visible: false,

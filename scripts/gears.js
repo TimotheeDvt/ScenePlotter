@@ -87,6 +87,7 @@ function createSingleAnchor(group, x, y, family, type, id, index = 0) {
 			draggable: true,
 			name: 'anchor',
 			opacity: 0,
+			visible: false,
 			id: id || group.id() + '-' + family + '-' + type + Math.random()
 		});
 	}

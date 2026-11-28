@@ -266,19 +266,33 @@ window.addEventListener('mouseup', (e) => {
 
 // Shortcuts
 window.addEventListener('keydown', (e) => {
+	const activeEl = document.activeElement;
+	const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable);
+	const mod = e.ctrlKey || e.metaKey;
+	const key = e.key.toLowerCase();
+
+	// Global shortcuts, active even while typing
+	if (mod && key === 's') { e.preventDefault(); saveStage(); return; }
+	if (mod && key === 'o') { e.preventDefault(); document.getElementById('orthoToggle').click(); return; }
+	if (mod && key === 'e') { e.preventDefault(); centerStage(); stage.batchDraw(); return; }
+	if (e.key === 'Escape') {
+		const help = document.getElementById('help-modal');
+		if (help && !help.classList.contains('hidden')) help.classList.add('hidden');
+		deselectAll();
+		return;
+	}
+
+	// Leave native text editing shortcuts alone inside fields
+	if (isTyping) return;
+
 	if (e.key === 'Delete' || e.key === 'Backspace') {
-		const activeEl = document.activeElement;
-		const isTyping = activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA';
-		if (isTyping) return;
 		e.preventDefault();
 		executeDelete();
 	}
-	if (e.ctrlKey && e.key === 'c') copyGears();
-	if (e.ctrlKey && e.key === 'v') pasteGears();
-	if (e.ctrlKey && e.key === 'x') cutGears();
-	if (e.ctrlKey && e.key === 'o') { e.preventDefault(); document.getElementById('orthoToggle').click(); }
-	if (e.ctrlKey && e.key === 'e') { e.preventDefault(); centerStage(); stage.batchDraw(); }
-	if (e.ctrlKey && e.key === 'a') {
+	if (mod && key === 'c') copyGears();
+	if (mod && key === 'v') pasteGears();
+	if (mod && key === 'x') cutGears();
+	if (mod && key === 'a') {
 		e.preventDefault();
 		selectedGears = [...stage.find('.gear'), ...stage.find('.free-text')];
 		cables.forEach(c => {
@@ -290,17 +304,8 @@ window.addEventListener('keydown', (e) => {
 		updateSelectionUI();
 		mainLayer.batchDraw();
 	}
-	if (e.ctrlKey && e.key === 'z') { e.preventDefault(); return; if (historyStep > 0) applyHistory(--historyStep); }
-	if (e.ctrlKey && e.key === 'y') { return; if (historyStep < history.length - 1) applyHistory(++historyStep); }
-	if (e.key === 'Escape') {
-		const help = document.getElementById('help-modal');
-		if (help && !help.classList.contains('hidden')) help.classList.add('hidden');
-		deselectAll();
-	}
-	if (e.ctrlKey && e.key === 's') {
-		e.preventDefault();
-		saveStage();
-	}
+	if (mod && key === 'z') { e.preventDefault(); return; if (historyStep > 0) applyHistory(--historyStep); }
+	if (mod && key === 'y') { return; if (historyStep < history.length - 1) applyHistory(++historyStep); }
 });
 
 stage.on('click tap', (e) => { if (e.target === stage) deselectAll(); });
